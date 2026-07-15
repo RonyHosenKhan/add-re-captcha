@@ -13,7 +13,6 @@ import { Card } from '@/components/ui/card'
 export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const router = useRouter()
   const recaptchaRef = useRef<ReCAPTCHA>(null)
-  const [recaptchaTokenState, setRecaptchaTokenState] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -28,45 +27,11 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     setLoading(true)
 
     try {
-      // Get reCAPTCHA token for sign-up (handle different recaptcha APIs)
+      // Get reCAPTCHA token for sign-up
       let recaptchaToken = undefined
       if (isSignUp && recaptchaRef.current) {
-        try {
-          // Prefer executeAsync when available
-          // @ts-ignore
-          if (typeof recaptchaRef.current.executeAsync === 'function') {
-            // @ts-ignore
-            recaptchaToken = await recaptchaRef.current.executeAsync()
-          } else if (typeof recaptchaRef.current.execute === 'function') {
-            // Fallback for versions that expose `execute` and report token via onChange
-            // Trigger execute and wait briefly for the onChange handler to populate the token state
-            // @ts-ignore
-            recaptchaRef.current.execute()
-            const token = await new Promise<string | null>((resolve) => {
-              const timeout = setTimeout(() => resolve(recaptchaTokenState), 3000)
-              const unwatch = () => {
-                clearTimeout(timeout)
-                resolve(recaptchaTokenState)
-              }
-              // Poll for token
-              const id = setInterval(() => {
-                if (recaptchaTokenState) {
-                  clearInterval(id)
-                  unwatch()
-                }
-              }, 100)
-            })
-            recaptchaToken = token ?? undefined
-          }
-        } catch (err) {
-          console.error('reCAPTCHA execute error', err)
-        } finally {
-          try {
-            recaptchaRef.current.reset()
-          } catch (e) {
-            // ignore
-          }
-        }
+        recaptchaToken = await recaptchaRef.current.executeAsync()
+        recaptchaRef.current.reset()
       }
 
       const { error } = isSignUp
@@ -155,8 +120,6 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
               <ReCAPTCHA
                 ref={recaptchaRef}
                 sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ''}
-                size="invisible"
-                onChange={(token) => setRecaptchaTokenState(token)}
               />
             </div>
           )}
