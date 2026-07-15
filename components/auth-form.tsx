@@ -27,11 +27,22 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     setLoading(true)
 
     try {
-      // Get reCAPTCHA token for sign-up
+      // Get reCAPTCHA token for sign-up (v2 Checkbox)
       let recaptchaToken = undefined
-      if (isSignUp && recaptchaRef.current) {
-        recaptchaToken = await recaptchaRef.current.executeAsync()
-        recaptchaRef.current.reset()
+      if (isSignUp) {
+        if (!recaptchaRef.current) {
+          setError('reCAPTCHA not loaded')
+          setLoading(false)
+          return
+        }
+        
+        recaptchaToken = recaptchaRef.current.getValue()
+        
+        if (!recaptchaToken) {
+          setError('Please complete the reCAPTCHA verification')
+          setLoading(false)
+          return
+        }
       }
 
       const { error } = isSignUp
@@ -47,6 +58,10 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
       if (error) {
         setError(error.message ?? 'Something went wrong')
+        // Reset reCAPTCHA on error for sign-up
+        if (isSignUp && recaptchaRef.current) {
+          recaptchaRef.current.reset()
+        }
         return
       }
 
@@ -55,6 +70,10 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     } catch (err) {
       setLoading(false)
       setError('An error occurred. Please try again.')
+      // Reset reCAPTCHA on error for sign-up
+      if (isSignUp && recaptchaRef.current) {
+        recaptchaRef.current.reset()
+      }
     }
   }
 
